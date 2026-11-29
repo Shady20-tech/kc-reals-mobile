@@ -1,0 +1,31 @@
+project_id = "kc-reals"
+
+[functions.submit-inquiry]
+verify_jwt = false
+
+[functions.create-upload-url]
+verify_jwt = true
+
+[functions.team-queue]
+verify_jwt = true
+
+[functions.team-review-listing]
+verify_jwt = true
+
+[functions.team-review-kyc]
+verify_jwt = true
+
+[functions.team-document-url]
+verify_jwt = true
+
+[functions.team-set-verification]
+verify_jwt = true
+
+[functions.team-save-listing]
+verify_jwt = true
+
+[functions.ensure-agent-profile]
+verify_jwt = true
+
+[functions.publish-verified-listing]
+verify_jwt = true

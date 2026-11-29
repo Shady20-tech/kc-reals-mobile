@@ -1,0 +1,55 @@
+{
+  "expo": {
+    "name": "KC Reals",
+    "slug": "kc-reals",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.kctechc.reals",
+      "infoPlist": {
+        "NSCameraUsageDescription": "KC Reals uses your camera to photograph properties and identity documents.",
+        "NSPhotoLibraryUsageDescription": "KC Reals uses your photo library to attach property photographs and identity documents.",
+        "NSLocationWhenInUseUsageDescription": "KC Reals uses your location only when you choose to place a property on the map."
+      }
+    },
+    "android": {
+      "package": "com.kctechc.reals",
+      "adaptiveIcon": {
+        "backgroundColor": "#E6F4FE",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false,
+      "permissions": ["CAMERA", "READ_MEDIA_IMAGES", "READ_MEDIA_VIDEO"]
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "KC Reals needs access to your photos to attach property images and identity documents.",
+          "cameraPermission": "KC Reals needs camera access to photograph properties and identity documents.",
+          "microphonePermission": "KC Reals needs microphone access only when recording a KYC face video."
+        }
+      ],
+      "expo-font"
+    ],
+    "scheme": "kcreals",
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#06090B"
+    },
+    "experiments": {
+      "typedRoutes": false
+    }
+  }
+}
