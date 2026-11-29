@@ -153,6 +153,10 @@ export function ListingForm({
   }
 
   async function submit(intent: ListingSubmitIntent) {
+    if (intent !== "draft" && images.length === 0 && !initial?.imageUrl) {
+      setError("Add at least 1 photograph before submitting or publishing this listing.");
+      return;
+    }
     const parsed = listingFormSchema.safeParse(values);
     if (!parsed.success) {
       setErrors(
@@ -446,8 +450,8 @@ export function ListingForm({
           />
         </View>
         <AppText variant="small" color={colors.ink500}>
-          Add up to 10 photographs. The first is used as the card image. JPEG, PNG or WebP,
-          compressed before upload.
+          Add up to 10 photographs. At least 1 is required before review or publication; 2 or more
+          are recommended. The first is used as the card image.
         </AppText>
         {images.length > 0 ? (
           <View style={styles.thumbs}>

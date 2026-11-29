@@ -546,6 +546,18 @@ export async function updateListing(input: {
   await writePrivateDetails(input.listingId, input.values);
 }
 
+const LISTING_IMAGE_REQUIRED =
+  "Add at least 1 photograph before submitting or publishing this listing.";
+
+async function assertListingHasImage(listingId: string): Promise<void> {
+  const { count, error } = await supabase
+    .from("listing_media")
+    .select("id", { count: "exact", head: true })
+    .eq("listing_id", listingId);
+  if (error) throw error;
+  if (!count) throw new Error(LISTING_IMAGE_REQUIRED);
+}
+
 export async function submitListingForReview(input: {
   listingId: string;
   userId: string;
@@ -554,6 +566,7 @@ export async function submitListingForReview(input: {
   phone: string | null;
   notes?: string;
 }): Promise<void> {
+  await assertListingHasImage(input.listingId);
   const { data: open } = await supabase
     .from("listing_submissions")
     .select("id")
@@ -581,6 +594,7 @@ export async function submitListingForReview(input: {
 }
 
 export async function publishVerifiedListing(listingId: string): Promise<void> {
+  await assertListingHasImage(listingId);
   const { error } = await supabase.functions.invoke("publish-verified-listing", {
     body: { listingId },
   });

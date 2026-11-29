@@ -50,6 +50,13 @@ Deno.serve(async (request) => {
       return fail("not_publishable", 409);
     }
 
+    const { count: imageCount, error: mediaError } = await admin
+      .from("listing_media")
+      .select("id", { count: "exact", head: true })
+      .eq("listing_id", listingId);
+    if (mediaError) throw mediaError;
+    if (!imageCount) return fail("listing_requires_image", 400);
+
     if (listing.status === "rejected") {
       const { error: reopenError } = await admin
         .from("property_listings")

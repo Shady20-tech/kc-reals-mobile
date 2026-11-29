@@ -155,6 +155,14 @@ Deno.serve(async (request) => {
       if (!["draft", "pending_review", "published", "under_offer", "sold", "rented", "archived"].includes(status)) {
         return fail("invalid_status");
       }
+      if (status === "pending_review" || status === "published") {
+        const { count, error: mediaError } = await admin
+          .from("listing_media")
+          .select("id", { count: "exact", head: true })
+          .eq("listing_id", listingId);
+        if (mediaError) throw mediaError;
+        if (!count) return fail("listing_requires_image", 400);
+      }
       const { data: updated, error } = await admin
         .from("property_listings")
         .update({ status })

@@ -101,5 +101,8 @@ export function humanError(message: string | null | undefined): string {
   if (normalised.includes("function") && normalised.includes("not found")) {
     return "This feature needs a backend function that has not been deployed yet.";
   }
+  if (normalised.includes("listing_requires_image")) {
+    return "Add at least 1 photograph before submitting or publishing this listing.";
+  }
   return message;
 }
