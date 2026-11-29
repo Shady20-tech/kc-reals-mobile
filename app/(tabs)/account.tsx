@@ -43,6 +43,7 @@ export default function AccountScreen() {
   const [phone, setPhone] = useState(profile?.phone ?? "");
   const [city, setCity] = useState(profile?.city ?? "");
   const [message, setMessage] = useState<string | null>(null);
+  const [avatarFailed, setAvatarFailed] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const dashboard = useQuery({
@@ -74,7 +75,10 @@ export default function AccountScreen() {
       return path;
     },
     onSuccess: async (path) => {
-      if (path) setMessage("Profile picture updated.");
+      if (path) {
+        setAvatarFailed(false);
+        setMessage("Profile picture updated.");
+      }
       await refresh();
     },
     onError: (cause) => setError(humanError(cause instanceof Error ? cause.message : null)),
@@ -112,8 +116,14 @@ export default function AccountScreen() {
           onPress={() => avatar.mutate()}
           disabled={avatar.isPending}
         >
-          {avatarUrl ? (
-            <Image source={{ uri: avatarUrl }} style={styles.avatar} />
+          {avatarUrl && !avatarFailed ? (
+            <Image
+              key={avatarUrl}
+              source={{ uri: avatarUrl }}
+              style={styles.avatar}
+              resizeMode="cover"
+              onError={() => setAvatarFailed(true)}
+            />
           ) : (
             <Avatar name={profile?.full_name ?? session?.user.email ?? "KC"} size={78} />
           )}

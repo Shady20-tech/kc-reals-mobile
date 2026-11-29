@@ -151,6 +151,18 @@ export async function compressPropertyImage(image: PickedImage): Promise<{
 }
 
 async function readArrayBuffer(uri: string): Promise<ArrayBuffer> {
+  // Expo ImageManipulator returns a data URI on web and a file URI on native.
+  // FileSystem cannot read the web forms, and treating a data URI as base64
+  // would upload the URI text instead of the image bytes.
+  if (uri.startsWith("data:")) {
+    const base64 = uri.slice(uri.indexOf(",") + 1);
+    return decode(base64);
+  }
+  if (uri.startsWith("blob:") || /^https?:\/\//i.test(uri)) {
+    const response = await fetch(uri);
+    if (!response.ok) throw new Error("The image could not be read.");
+    return response.arrayBuffer();
+  }
   const base64 = await FileSystem.readAsStringAsync(uri, {
     encoding: FileSystem.EncodingType.Base64,
   });

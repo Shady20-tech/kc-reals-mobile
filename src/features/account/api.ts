@@ -51,6 +51,14 @@ export async function updateProfile(input: {
 }
 
 export async function setAvatarPath(userId: string, path: string): Promise<void> {
-  const { error } = await supabase.from("profiles").update({ avatar_path: path }).eq("id", userId);
+  const { data, error } = await supabase
+    .from("profiles")
+    .update({ avatar_path: path })
+    .eq("id", userId)
+    .select("id, avatar_path")
+    .maybeSingle();
   if (error) throw error;
+  if (!data || data.avatar_path !== path) {
+    throw new Error("The picture was uploaded but could not be saved to your profile.");
+  }
 }
