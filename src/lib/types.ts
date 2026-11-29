@@ -84,6 +84,7 @@ export type ListingDetailModel = ListingCardModel & {
   source: string;
   ownerId: string | null;
   managedBy: string | null;
+  createdBy?: string | null;
 };
 
 export type DashboardListing = ListingCardModel & {
@@ -98,6 +99,7 @@ export type DashboardListing = ListingCardModel & {
   ownerId: string | null;
   managedBy: string | null;
   agentId: string | null;
+  createdBy?: string | null;
   submissionStatus: SubmissionStatus | null;
   submissionId: string | null;
 };

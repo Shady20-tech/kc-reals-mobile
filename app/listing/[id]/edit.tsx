@@ -6,7 +6,8 @@ import { Alert, Image, Pressable, StyleSheet, View } from "react-native";
 
 import { AppText, Button, Card, ErrorState, LoadingState, Notice, Screen } from "@/components/ui";
 import { useAuth } from "@/features/auth/AuthProvider";
-import { canCreateListings, isRealEstateAdminRole } from "@/features/auth/roles";
+import { isRealEstateAdminRole } from "@/features/auth/roles";
+import { isListingOwnedBy } from "@/features/listings/access";
 import {
   loadDashboardListing,
   loadListingMedia,
@@ -34,12 +35,11 @@ export default function EditListingScreen() {
   const id = typeof params.id === "string" ? params.id : "";
   const router = useRouter();
   const queryClient = useQueryClient();
-  const { session, profile, memberships, agentProfile, refresh } = useAuth();
+  const { session, profile, memberships, refresh } = useAuth();
   const [submitting, setSubmitting] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const team = isRealEstateAdminRole(profile?.role);
-  const canEdit = team || canCreateListings(profile?.role, memberships, agentProfile);
 
   const listing = useQuery({
     queryKey: ["dashboard-listing", id],
@@ -193,7 +193,7 @@ export default function EditListingScreen() {
         />
       </Screen>
     );
-  if (!listing.data || !canEdit)
+  if (!listing.data || !isListingOwnedBy(listing.data, session?.user.id))
     return (
       <Screen>
         <ErrorState message="This listing does not exist or you cannot edit it." />

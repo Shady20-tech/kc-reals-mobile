@@ -54,7 +54,7 @@ export default function MyListingsScreen() {
 
   const listings = useQuery({
     queryKey: ["my-listings", session?.user.id],
-    queryFn: loadMyListings,
+    queryFn: () => loadMyListings(session?.user.id ?? ""),
     enabled: Boolean(session?.user.id),
   });
   const kyc = useQuery({
@@ -317,13 +317,15 @@ export default function MyListingsScreen() {
         </View>
       )}
 
-      <Pressable onPress={() => router.push("/agent/onboarding")} style={styles.kycLink}>
-        <Ionicons name="shield-checkmark-outline" size={18} color={colors.teal700} />
-        <AppText variant="small" color={colors.teal700} style={{ fontWeight: "700", flex: 1 }}>
-          Identity verification and membership
-        </AppText>
-        <Ionicons name="chevron-forward" size={18} color={colors.teal700} />
-      </Pressable>
+      {!companyStaff ? (
+        <Pressable onPress={() => router.push("/agent/onboarding")} style={styles.kycLink}>
+          <Ionicons name="shield-checkmark-outline" size={18} color={colors.teal700} />
+          <AppText variant="small" color={colors.teal700} style={{ fontWeight: "700", flex: 1 }}>
+            Identity verification and membership
+          </AppText>
+          <Ionicons name="chevron-forward" size={18} color={colors.teal700} />
+        </Pressable>
+      ) : null}
     </Screen>
   );
 }

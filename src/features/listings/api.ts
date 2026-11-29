@@ -74,6 +74,7 @@ type JoinedListingRow = {
   agent_id: string | null;
   owner_id: string | null;
   managed_by: string | null;
+  created_by: string | null;
   regions: { name: string; slug: string } | null;
   agent_profiles: {
     display_name: string;
@@ -95,7 +96,7 @@ const CARD_SELECT = `
   listing_type, property_kind, property_type, status, source,
   locality, price_minor, currency, price_period, price_on_request, bedrooms, bathrooms,
   land_area_sqm, building_area_sqm, is_featured, publisher_verified, published_at, created_at,
-  region_id, division_id, subdivision_id, agent_id, owner_id, managed_by,
+  region_id, division_id, subdivision_id, agent_id, owner_id, managed_by, created_by,
   regions (name, slug),
   agent_profiles (display_name, public_email, public_phone),
   listing_media (id, storage_path, alt_text, caption, is_primary, position)
@@ -264,6 +265,7 @@ export async function loadListing(id: string): Promise<ListingDetailModel | null
     source: row.source,
     ownerId: row.owner_id,
     managedBy: row.managed_by,
+    createdBy: row.created_by,
   };
 }
 
@@ -303,10 +305,12 @@ export async function loadSubdivisions(divisionId: string): Promise<Subdivision[
   return data ?? [];
 }
 
-export async function loadMyListings(): Promise<DashboardListing[]> {
+export async function loadMyListings(userId: string): Promise<DashboardListing[]> {
+  if (!userId) return [];
   const { data, error } = await supabase
     .from("property_listings")
     .select(`${CARD_SELECT}, listing_submissions (id, status)`)
+    .or(`owner_id.eq.${userId},managed_by.eq.${userId},created_by.eq.${userId}`)
     .order("updated_at", { ascending: false });
   if (error) throw error;
   return (
@@ -331,6 +335,7 @@ export async function loadMyListings(): Promise<DashboardListing[]> {
       ownerId: row.owner_id,
       managedBy: row.managed_by,
       agentId: row.agent_id,
+      createdBy: row.created_by,
       submissionStatus: submission?.status ?? null,
       submissionId: submission?.id ?? null,
     };
@@ -365,6 +370,7 @@ export async function loadDashboardListing(id: string): Promise<DashboardListing
     ownerId: row.owner_id,
     managedBy: row.managed_by,
     agentId: row.agent_id,
+    createdBy: row.created_by,
     submissionStatus: submission?.status ?? null,
     submissionId: submission?.id ?? null,
   };

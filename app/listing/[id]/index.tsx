@@ -18,7 +18,7 @@ import {
   TextField,
 } from "@/components/ui";
 import { useAuth } from "@/features/auth/AuthProvider";
-import { isRealEstateAdminRole } from "@/features/auth/roles";
+import { isListingOwnedBy } from "@/features/listings/access";
 import { loadFavoriteIds, toggleFavorite } from "@/features/favorites/api";
 import { submitListingInquiry } from "@/features/inquiries/api";
 import { loadListing, recordListingView } from "@/features/listings/api";
@@ -143,11 +143,7 @@ export default function ListingDetailScreen() {
 
   const item = listing.data;
   const favorite = favorites.data?.has(item.id) ?? false;
-  const isOwner =
-    isRealEstateAdminRole(profile?.role) ||
-    Boolean(
-      session?.user.id && (item.ownerId === session.user.id || item.managedBy === session.user.id),
-    );
+  const isOwner = isListingOwnedBy(item, session?.user.id);
 
   return (
     <Screen>

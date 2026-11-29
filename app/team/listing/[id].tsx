@@ -210,21 +210,6 @@ export default function TeamListingScreen() {
           </View>
         </Card>
       ) : null}
-
-      {isRealEstateAdminRole(profile?.role) ? (
-        <Card style={{ marginTop: spacing.md, gap: spacing.sm }}>
-          <AppText variant="h2">Administrative actions</AppText>
-          <View style={styles.actions}>
-            <Button
-              label="Edit listing"
-              variant="outline"
-              size="sm"
-              fullWidth={false}
-              onPress={() => router.push(`/listing/${id}/edit`)}
-            />
-          </View>
-        </Card>
-      ) : null}
     </Screen>
   );
 }

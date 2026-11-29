@@ -65,6 +65,25 @@ async function uniqueSlug(admin: ReturnType<typeof serviceClient>, title: string
   return `${base}-${Date.now().toString(36)}`;
 }
 
+async function ownsListing(
+  admin: ReturnType<typeof serviceClient>,
+  listingId: string,
+  callerId: string,
+): Promise<boolean> {
+  const { data, error } = await admin
+    .from("property_listings")
+    .select("owner_id, managed_by, created_by")
+    .eq("id", listingId)
+    .maybeSingle();
+  if (error) throw error;
+  if (!data) return false;
+  return (
+    data.owner_id === callerId ||
+    data.managed_by === callerId ||
+    data.created_by === callerId
+  );
+}
+
 async function privateDetails(
   admin: ReturnType<typeof serviceClient>,
   listingId: string,
@@ -124,6 +143,7 @@ Deno.serve(async (request) => {
           status: "draft",
           source: "admin",
           created_by: caller.id,
+          managed_by: caller.id,
         })
         .select("id")
         .single();
@@ -133,6 +153,10 @@ Deno.serve(async (request) => {
     }
 
     if (!listingId || !/^[0-9a-f-]{36}$/i.test(listingId)) return fail("invalid_listing_id");
+
+    if (!(await ownsListing(admin, listingId, caller.id))) {
+      return fail("not_your_listing", 403);
+    }
 
     if (action === "update") {
       const payload = columns(values);

@@ -104,5 +104,8 @@ export function humanError(message: string | null | undefined): string {
   if (normalised.includes("listing_requires_image")) {
     return "Add at least 1 photograph before submitting or publishing this listing.";
   }
+  if (normalised.includes("not_your_listing")) {
+    return "You can only edit property that you posted or manage.";
+  }
   return message;
 }
