@@ -49,6 +49,7 @@ export default function ListingDetailScreen() {
   const [error, setError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [sentReference, setSentReference] = useState<string | null>(null);
+  const [successOpen, setSuccessOpen] = useState(false);
 
   const listing = useQuery({
     queryKey: ["listing", id],
@@ -101,6 +102,8 @@ export default function ListingDetailScreen() {
     try {
       const result = await inquiryMutation.mutateAsync(parsed.data);
       setSentReference(result.reference);
+      setInquiryOpen(false);
+      setSuccessOpen(true);
     } catch (cause) {
       setError(humanError(cause instanceof Error ? cause.message : null));
     }
@@ -349,97 +352,107 @@ export default function ListingDetailScreen() {
               showsVerticalScrollIndicator={false}
               contentContainerStyle={{ gap: spacing.md, paddingBottom: spacing.xl }}
             >
-              {sentReference ? (
-                <Notice tone="success" title="Enquiry sent">
-                  Reference {sentReference}. The KC Technology team will contact you about this
-                  property.
-                </Notice>
-              ) : (
-                <>
-                  {error ? <Notice tone="danger">{error}</Notice> : null}
-                  <TextField
-                    label="Full name"
-                    value={fullName}
-                    onChangeText={setFullName}
-                    error={fieldErrors.fullName}
-                  />
-                  <TextField
-                    label="Email"
-                    value={email}
-                    onChangeText={setEmail}
-                    autoCapitalize="none"
-                    keyboardType="email-address"
-                    error={fieldErrors.email}
-                  />
-                  <TextField
-                    label="Phone"
-                    value={phone}
-                    onChangeText={setPhone}
-                    keyboardType="phone-pad"
-                    error={fieldErrors.phone}
-                  />
-                  <TextField
-                    label="Message"
-                    value={message}
-                    onChangeText={setMessage}
-                    multiline
-                    numberOfLines={5}
-                    error={fieldErrors.message}
-                  />
-                  <View style={styles.purposeRow}>
-                    {["residence", "investment", "business", "other"].map((value) => (
-                      <Pressable
-                        key={value}
-                        onPress={() => setPurpose(purpose === value ? "" : value)}
-                        style={[styles.purposeChip, purpose === value && styles.purposeChipActive]}
-                      >
-                        <AppText
-                          variant="tiny"
-                          color={purpose === value ? colors.white : colors.ink600}
-                        >
-                          {titleCase(value)}
-                        </AppText>
-                      </Pressable>
-                    ))}
-                  </View>
+              {error ? <Notice tone="danger">{error}</Notice> : null}
+              <TextField
+                label="Full name"
+                value={fullName}
+                onChangeText={setFullName}
+                error={fieldErrors.fullName}
+              />
+              <TextField
+                label="Email"
+                value={email}
+                onChangeText={setEmail}
+                autoCapitalize="none"
+                keyboardType="email-address"
+                error={fieldErrors.email}
+              />
+              <TextField
+                label="Phone"
+                value={phone}
+                onChangeText={setPhone}
+                keyboardType="phone-pad"
+                error={fieldErrors.phone}
+              />
+              <TextField
+                label="Message"
+                value={message}
+                onChangeText={setMessage}
+                multiline
+                numberOfLines={5}
+                error={fieldErrors.message}
+              />
+              <View style={styles.purposeRow}>
+                {["residence", "investment", "business", "other"].map((value) => (
                   <Pressable
-                    accessibilityRole="checkbox"
-                    accessibilityState={{ checked: viewing }}
-                    onPress={() => setViewing((value) => !value)}
-                    style={styles.checkRow}
+                    key={value}
+                    onPress={() => setPurpose(purpose === value ? "" : value)}
+                    style={[styles.purposeChip, purpose === value && styles.purposeChipActive]}
                   >
-                    <View style={[styles.checkbox, viewing && styles.checkboxOn]}>
-                      {viewing ? (
-                        <Ionicons name="checkmark" size={15} color={colors.white} />
-                      ) : null}
-                    </View>
-                    <AppText variant="small" color={colors.ink600}>
-                      I would like to arrange a viewing.
+                    <AppText
+                      variant="tiny"
+                      color={purpose === value ? colors.white : colors.ink600}
+                    >
+                      {titleCase(value)}
                     </AppText>
                   </Pressable>
-                  <Pressable
-                    accessibilityRole="checkbox"
-                    accessibilityState={{ checked: consent }}
-                    onPress={() => setConsent((value) => !value)}
-                    style={styles.checkRow}
-                  >
-                    <View style={[styles.checkbox, consent && styles.checkboxOn]}>
-                      {consent ? (
-                        <Ionicons name="checkmark" size={15} color={colors.white} />
-                      ) : null}
-                    </View>
-                    <AppText variant="small" color={colors.ink600}>
-                      KC Technology may contact me about this property.
-                    </AppText>
-                  </Pressable>
-                  <Button
-                    label="Send enquiry"
-                    onPress={submitInquiry}
-                    loading={inquiryMutation.isPending}
-                  />
-                </>
-              )}
+                ))}
+              </View>
+              <Pressable
+                accessibilityRole="checkbox"
+                accessibilityState={{ checked: viewing }}
+                onPress={() => setViewing((value) => !value)}
+                style={styles.checkRow}
+              >
+                <View style={[styles.checkbox, viewing && styles.checkboxOn]}>
+                  {viewing ? <Ionicons name="checkmark" size={15} color={colors.white} /> : null}
+                </View>
+                <AppText variant="small" color={colors.ink600}>
+                  I would like to arrange a viewing.
+                </AppText>
+              </Pressable>
+              <Pressable
+                accessibilityRole="checkbox"
+                accessibilityState={{ checked: consent }}
+                onPress={() => setConsent((value) => !value)}
+                style={styles.checkRow}
+              >
+                <View style={[styles.checkbox, consent && styles.checkboxOn]}>
+                  {consent ? <Ionicons name="checkmark" size={15} color={colors.white} /> : null}
+                </View>
+                <AppText variant="small" color={colors.ink600}>
+                  KC Technology may contact me about this property.
+                </AppText>
+              </Pressable>
+              <Button
+                label="Send enquiry"
+                onPress={submitInquiry}
+                loading={inquiryMutation.isPending}
+              />
             </ScrollView>
+          </View>
+        </View>
+      </Modal>
+
+      <Modal
+        visible={successOpen}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setSuccessOpen(false)}
+      >
+        <View style={styles.successBackdrop}>
+          <View style={styles.successCard}>
+            <View style={styles.successIcon}>
+              <Ionicons name="checkmark" size={30} color={colors.white} />
+            </View>
+            <AppText variant="h2" style={{ textAlign: "center" }}>
+              Enquiry Sent
+            </AppText>
+            <AppText variant="small" color={colors.ink500} style={{ textAlign: "center" }}>
+              {sentReference ? `Reference ${sentReference}. ` : ""}
+              The KC Technology team will contact you about this property.
+            </AppText>
+            <Button label="Done" onPress={() => setSuccessOpen(false)} />
           </View>
         </View>
       </Modal>
@@ -507,4 +520,28 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   checkboxOn: { backgroundColor: colors.teal700, borderColor: colors.teal700 },
+  successBackdrop: {
+    flex: 1,
+    backgroundColor: "rgba(6,9,11,0.45)",
+    alignItems: "center",
+    justifyContent: "center",
+    padding: spacing.lg,
+  },
+  successCard: {
+    width: "100%",
+    maxWidth: 360,
+    backgroundColor: colors.paper,
+    borderRadius: radius.xl,
+    padding: spacing.lg,
+    alignItems: "center",
+    gap: spacing.md,
+  },
+  successIcon: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: colors.teal700,
+    alignItems: "center",
+    justifyContent: "center",
+  },
 });
