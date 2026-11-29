@@ -21,6 +21,8 @@ import { useAuth } from "@/features/auth/AuthProvider";
 import { loadAccountDashboard, setAvatarPath, updateProfile } from "@/features/account/api";
 import {
   canCreateListings,
+  isCompanyStaffRole,
+  isKycReviewerRole,
   isRealEstateAdminRole,
   isTeamRole,
   isVerifiedPublisher,
@@ -79,6 +81,7 @@ export default function AccountScreen() {
   });
 
   const avatarUrl = profile?.avatar_path ? publicStorageUrl("avatars", profile.avatar_path) : null;
+  const companyStaff = isCompanyStaffRole(profile?.role);
   const canList =
     isRealEstateAdminRole(profile?.role) ||
     canCreateListings(profile?.role, memberships, agentProfile);
@@ -141,15 +144,25 @@ export default function AccountScreen() {
         <ActionRow
           icon="business-outline"
           title="My listings"
-          subtitle={canList ? "Create and manage property" : "Apply for a posting capability"}
+          subtitle={
+            companyStaff
+              ? "Manage company property"
+              : canList
+                ? "Create and manage property"
+                : "Apply for a posting capability"
+          }
           onPress={() => router.push("/(tabs)/my-listings")}
         />
-        <ActionRow
-          icon="shield-checkmark-outline"
-          title="Identity verification"
-          subtitle={dashboard.data?.kycApplications[0]?.status.replace(/_/g, " ") ?? "Not started"}
-          onPress={() => router.push("/agent/onboarding")}
-        />
+        {!companyStaff ? (
+          <ActionRow
+            icon="shield-checkmark-outline"
+            title="Identity verification"
+            subtitle={
+              dashboard.data?.kycApplications[0]?.status.replace(/_/g, " ") ?? "Not started"
+            }
+            onPress={() => router.push("/agent/onboarding")}
+          />
+        ) : null}
         {agentProfile ? (
           <ActionRow
             icon="person-circle-outline"
@@ -162,7 +175,11 @@ export default function AccountScreen() {
           <ActionRow
             icon="shield-checkmark"
             title="Team console"
-            subtitle="Submissions, KYC, publishers and enquiries"
+            subtitle={
+              isKycReviewerRole(profile?.role)
+                ? "Submissions, KYC, publishers and enquiries"
+                : "Submissions, team posts, publishers and enquiries"
+            }
             onPress={() => router.push("/(tabs)/team")}
           />
         ) : null}

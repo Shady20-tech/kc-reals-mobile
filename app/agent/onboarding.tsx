@@ -18,6 +18,7 @@ import {
   TextField,
 } from "@/components/ui";
 import { useAuth } from "@/features/auth/AuthProvider";
+import { isCompanyStaffRole, isTeamRole } from "@/features/auth/roles";
 import {
   applyForMembership,
   ensureAgentProfile,
@@ -203,6 +204,43 @@ export default function AgentOnboardingScreen() {
               fullWidth={false}
             />
           }
+        />
+      </Screen>
+    );
+  }
+
+  if (isCompanyStaffRole(profile?.role)) {
+    return (
+      <Screen refreshing={refreshing} onRefresh={refresh}>
+        <AppText variant="mono" color={colors.teal700}>
+          IDENTITY VERIFICATION
+        </AppText>
+        <AppText variant="h1" style={{ marginTop: 2 }}>
+          Not required for company staff
+        </AppText>
+        <Notice tone="info" title="KYC is for external users">
+          Identity verification is for landlords and agents outside KC Technology. Company staff
+          accounts can manage listings without submitting KYC.
+        </Notice>
+        {isTeamRole(profile?.role) ? (
+          <Button
+            label="Open team console"
+            onPress={() => router.push("/(tabs)/team")}
+            style={{ marginTop: spacing.lg }}
+          />
+        ) : null}
+        {profile?.role === "real_estate_agent" ? (
+          <Button
+            label="Open agent profile"
+            onPress={() => router.push("/agent/profile")}
+            style={{ marginTop: spacing.lg }}
+          />
+        ) : null}
+        <Button
+          label="Go to my listings"
+          variant="outline"
+          onPress={() => router.push("/(tabs)/my-listings")}
+          style={{ marginTop: spacing.sm }}
         />
       </Screen>
     );

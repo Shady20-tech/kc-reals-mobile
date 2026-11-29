@@ -19,6 +19,7 @@ import {
 import { useAuth } from "@/features/auth/AuthProvider";
 import {
   canCreateListings,
+  isCompanyStaffRole,
   isRealEstateAdminRole,
   isTeamRole,
   isVerifiedPublisher,
@@ -43,6 +44,7 @@ export default function MyListingsScreen() {
   const { session, profile, memberships, agentProfile, refresh, refreshing } = useAuth();
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const companyStaff = isCompanyStaffRole(profile?.role);
   const canList =
     isRealEstateAdminRole(profile?.role) ||
     canCreateListings(profile?.role, memberships, agentProfile);
@@ -58,7 +60,7 @@ export default function MyListingsScreen() {
   const kyc = useQuery({
     queryKey: ["kyc-state", session?.user.id],
     queryFn: () => loadKycState(session?.user.id ?? ""),
-    enabled: Boolean(session?.user.id),
+    enabled: Boolean(session?.user.id) && !companyStaff,
   });
 
   const submit = useMutation({
@@ -145,32 +147,47 @@ export default function MyListingsScreen() {
           <View style={styles.gateIcon}>
             <Ionicons name="shield-checkmark-outline" size={26} color={colors.teal700} />
           </View>
-          <AppText variant="h2">Posting property needs a verified capability</AppText>
-          <AppText variant="body" color={colors.ink500}>
-            Buyers and tenants can browse and save property. Landlords and agents complete identity
-            verification (KYC) before posting.
-          </AppText>
-          <View style={{ gap: spacing.sm }}>
-            <RowStatus label="Landlord application" status={landlord?.status ?? null} />
-            <RowStatus label="Agent application" status={agent?.status ?? null} />
-          </View>
-          {kycApplication?.status === "changes_requested" ||
-          kycApplication?.status === "rejected" ? (
-            <Notice tone="warning" title="Action needed">
-              {kycApplication.decision_reason ?? "Review the decision on your KYC application."}
-            </Notice>
-          ) : null}
-          <Button
-            label={landlord || agent ? "Open KYC application" : "Apply as a landlord or agent"}
-            onPress={() => router.push("/agent/onboarding")}
-          />
-          {isTeamRole(profile?.role) ? (
-            <Button
-              label="Open team console"
-              variant="outline"
-              onPress={() => router.push("/(tabs)/team")}
-            />
-          ) : null}
+          {companyStaff ? (
+            <>
+              <AppText variant="h2">Company staff account</AppText>
+              <AppText variant="body" color={colors.ink500}>
+                KYC is for landlords and agents outside KC Technology. Your staff account does not
+                need identity verification. Use the team console to manage company listings.
+              </AppText>
+              {isTeamRole(profile?.role) ? (
+                <Button label="Open team console" onPress={() => router.push("/(tabs)/team")} />
+              ) : null}
+              {profile?.role === "real_estate_agent" ? (
+                <Button
+                  label="Open agent profile"
+                  variant="outline"
+                  onPress={() => router.push("/agent/profile")}
+                />
+              ) : null}
+            </>
+          ) : (
+            <>
+              <AppText variant="h2">Posting property needs a verified capability</AppText>
+              <AppText variant="body" color={colors.ink500}>
+                Buyers and tenants can browse and save property. Landlords and agents complete
+                identity verification (KYC) before posting.
+              </AppText>
+              <View style={{ gap: spacing.sm }}>
+                <RowStatus label="Landlord application" status={landlord?.status ?? null} />
+                <RowStatus label="Agent application" status={agent?.status ?? null} />
+              </View>
+              {kycApplication?.status === "changes_requested" ||
+              kycApplication?.status === "rejected" ? (
+                <Notice tone="warning" title="Action needed">
+                  {kycApplication.decision_reason ?? "Review the decision on your KYC application."}
+                </Notice>
+              ) : null}
+              <Button
+                label={landlord || agent ? "Open KYC application" : "Apply as a landlord or agent"}
+                onPress={() => router.push("/agent/onboarding")}
+              />
+            </>
+          )}
         </Card>
       ) : null}
 

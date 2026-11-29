@@ -74,7 +74,9 @@ export default function TeamScreen() {
   const data = queue.data;
   const tabs: { key: Tab; label: string; count: number }[] = [
     { key: "submissions", label: "Submissions", count: data?.counts.pendingSubmissions ?? 0 },
-    { key: "kyc", label: "KYC", count: data?.counts.pendingKyc ?? 0 },
+    ...(isKycReviewerRole(profile?.role)
+      ? [{ key: "kyc" as const, label: "KYC", count: data?.counts.pendingKyc ?? 0 }]
+      : []),
     { key: "publishers", label: "Publishers", count: data?.counts.unverifiedApproved ?? 0 },
     { key: "inquiries", label: "Enquiries", count: data?.counts.newInquiries ?? 0 },
   ];
@@ -194,7 +196,7 @@ export default function TeamScreen() {
         !isKycReviewerRole(profile?.role) ? (
           <EmptyState
             title="KYC review is restricted"
-            message="Only a real estate administrator or super administrator can review identity applications."
+            message="Only a super administrator can review identity applications."
             icon="lock-closed-outline"
           />
         ) : (data?.kycApplications ?? []).length === 0 ? (

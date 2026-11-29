@@ -10,6 +10,23 @@ export const REAL_ESTATE_ADMIN_ROLES: readonly UserRole[] = ["real_estate_admin"
 
 export const KYC_REVIEWER_ROLES: readonly UserRole[] = ["super_admin"];
 
+/** Internal KC Technology accounts. KYC is for customers outside the company. */
+export const COMPANY_STAFF_ROLES: readonly UserRole[] = [
+  "real_estate_agent",
+  "real_estate_staff",
+  "real_estate_admin",
+  "digital_marketing_staff",
+  "digital_marketing_admin",
+  "electrical_staff",
+  "electrical_admin",
+  "department_staff",
+  "super_admin",
+];
+
+export function isCompanyStaffRole(role: UserRole | null | undefined): boolean {
+  return Boolean(role && COMPANY_STAFF_ROLES.includes(role));
+}
+
 export function isTeamRole(role: UserRole | null | undefined): boolean {
   return Boolean(role && TEAM_ROLES.includes(role));
 }
