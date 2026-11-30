@@ -1,7 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Image, Linking, Pressable, StyleSheet, View } from "react-native";
 
 import {
@@ -51,6 +51,12 @@ export default function AccountScreen() {
   const [avatarFailed, setAvatarFailed] = useState(false);
   const [confirmRemoveAvatar, setConfirmRemoveAvatar] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!message) return;
+    const timer = setTimeout(() => setMessage(null), 10_000);
+    return () => clearTimeout(timer);
+  }, [message]);
 
   const dashboard = useQuery({
     queryKey: ["account-dashboard", session?.user.id],

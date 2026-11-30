@@ -26,7 +26,7 @@ export const supabase = createClient<Database>(
 export function publicStorageUrl(bucket: string, path: string): string {
   const value = path.trim();
   if (!value) return "";
-  if (/^https?:\/\//i.test(value)) return value;
+  if (/^(https?:|blob:|data:|file:)/i.test(value)) return value;
 
   // Older rows stored the bucket prefix in the path. Strip it so one object has
   // one URL regardless of which upload path wrote the row.
