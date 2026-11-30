@@ -6,6 +6,9 @@ verify_jwt = false
 [functions.create-upload-url]
 verify_jwt = true
 
+[functions.remove-avatar]
+verify_jwt = true
+
 [functions.team-queue]
 verify_jwt = true
 

@@ -18,7 +18,12 @@ import {
   TextField,
 } from "@/components/ui";
 import { useAuth } from "@/features/auth/AuthProvider";
-import { loadAccountDashboard, setAvatarPath, updateProfile } from "@/features/account/api";
+import {
+  loadAccountDashboard,
+  removeAvatarPhoto,
+  setAvatarPath,
+  updateProfile,
+} from "@/features/account/api";
 import {
   canCreateListings,
   isCompanyStaffRole,
@@ -44,6 +49,7 @@ export default function AccountScreen() {
   const [city, setCity] = useState(profile?.city ?? "");
   const [message, setMessage] = useState<string | null>(null);
   const [avatarFailed, setAvatarFailed] = useState(false);
+  const [confirmRemoveAvatar, setConfirmRemoveAvatar] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const dashboard = useQuery({
@@ -79,6 +85,20 @@ export default function AccountScreen() {
         setAvatarFailed(false);
         setMessage("Profile picture updated.");
       }
+      await refresh();
+    },
+    onError: (cause) => setError(humanError(cause instanceof Error ? cause.message : null)),
+  });
+
+  const removeAvatar = useMutation({
+    mutationFn: async () => {
+      if (!session?.user.id) throw new Error("Sign in again to continue.");
+      await removeAvatarPhoto(session.user.id);
+    },
+    onSuccess: async () => {
+      setAvatarFailed(false);
+      setConfirmRemoveAvatar(false);
+      setMessage("Profile picture removed.");
       await refresh();
     },
     onError: (cause) => setError(humanError(cause instanceof Error ? cause.message : null)),
@@ -141,6 +161,41 @@ export default function AccountScreen() {
             <Badge label="Verified publisher" tone="success" icon="shield-checkmark-outline" />
           ) : null}
         </View>
+        {profile?.avatar_path ? (
+          confirmRemoveAvatar ? (
+            <View style={styles.removeAvatarConfirm}>
+              <AppText variant="small" color={colors.ink600} style={{ textAlign: "center" }}>
+                Remove your profile picture?
+              </AppText>
+              <View style={styles.removeAvatarActions}>
+                <Button
+                  label="Cancel"
+                  variant="ghost"
+                  size="sm"
+                  fullWidth={false}
+                  onPress={() => setConfirmRemoveAvatar(false)}
+                />
+                <Button
+                  label="Remove"
+                  variant="danger"
+                  size="sm"
+                  fullWidth={false}
+                  loading={removeAvatar.isPending}
+                  onPress={() => removeAvatar.mutate()}
+                />
+              </View>
+            </View>
+          ) : (
+            <Button
+              label="Remove photo"
+              variant="outline"
+              size="sm"
+              fullWidth={false}
+              icon="trash-outline"
+              onPress={() => setConfirmRemoveAvatar(true)}
+            />
+          )
+        ) : null}
       </Card>
 
       <View style={styles.statRow}>
@@ -321,6 +376,8 @@ function ActionRow({
 
 const styles = StyleSheet.create({
   avatar: { width: 78, height: 78, borderRadius: 39, backgroundColor: colors.ink100 },
+  removeAvatarConfirm: { alignItems: "center", gap: spacing.xs },
+  removeAvatarActions: { flexDirection: "row", gap: spacing.sm },
   cameraBadge: {
     position: "absolute",
     right: -2,

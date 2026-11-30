@@ -50,7 +50,7 @@ export async function updateProfile(input: {
   if (error) throw error;
 }
 
-export async function setAvatarPath(userId: string, path: string): Promise<void> {
+export async function setAvatarPath(userId: string, path: string | null): Promise<void> {
   const { data, error } = await supabase
     .from("profiles")
     .update({ avatar_path: path })
@@ -59,6 +59,15 @@ export async function setAvatarPath(userId: string, path: string): Promise<void>
     .maybeSingle();
   if (error) throw error;
   if (!data || data.avatar_path !== path) {
-    throw new Error("The picture was uploaded but could not be saved to your profile.");
+    throw new Error("Your profile picture could not be saved. Please try again.");
   }
+}
+
+export async function removeAvatarPhoto(userId: string): Promise<void> {
+  // The object is private to the service role, so the Edge Function removes the
+  // stored object. Clearing the row is the part the customer sees and must work
+  // even when the function has not been deployed yet.
+  const { error } = await supabase.functions.invoke("remove-avatar", { body: {} });
+  if (error) console.warn("remove-avatar", error.message);
+  await setAvatarPath(userId, null);
 }

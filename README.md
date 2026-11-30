@@ -101,6 +101,7 @@ supabase link --project-ref <project-ref>
 supabase db push
 supabase functions deploy submit-inquiry
 supabase functions deploy create-upload-url
+supabase functions deploy remove-avatar
 supabase functions deploy team-queue
 supabase functions deploy team-review-listing
 supabase functions deploy team-review-kyc
