@@ -1,5 +1,29 @@
+import { recordAudit } from "../_shared/audit.ts";
 import { fail, json, optionalText, preflight, text } from "../_shared/http.ts";
 import { callerFrom, isAdmin, serviceClient } from "../_shared/supabase.ts";
+import type { Database } from "../../../src/lib/database.types.ts";
+
+type ListingType = Database["public"]["Enums"]["listing_type"];
+type PropertyKind = Database["public"]["Enums"]["listing_property_kind"];
+type PropertyType = Database["public"]["Enums"]["property_type"];
+type PricePeriod = Database["public"]["Enums"]["price_period"];
+type ListingStatus = Database["public"]["Enums"]["listing_status"];
+
+const LISTING_TYPES = ["sale", "rent", "lease", "short_term"] as const satisfies readonly ListingType[];
+const PROPERTY_KINDS = [
+  "house", "apartment", "villa", "duplex", "studio", "bungalow", "land", "farm",
+  "office", "shop", "warehouse", "hotel", "guesthouse", "restaurant", "mixed_use", "other",
+] as const satisfies readonly PropertyKind[];
+const PROPERTY_TYPES = ["residential", "commercial", "industrial"] as const satisfies readonly PropertyType[];
+const PRICE_PERIODS = ["total", "monthly", "quarterly", "yearly", "weekly", "nightly"] as const satisfies readonly PricePeriod[];
+const LISTING_STATUSES = [
+  "draft", "pending_review", "published", "under_offer", "sold", "rented", "archived",
+] as const satisfies readonly ListingStatus[];
+
+/** Narrows a client-supplied string to a schema enum, or null when it is not one. */
+function oneOf<T extends string>(value: string, allowed: readonly T[]): T | null {
+  return (allowed as readonly string[]).includes(value) ? (value as T) : null;
+}
 
 function slugify(value: string): string {
   return value
@@ -35,9 +59,9 @@ function columns(values: Record<string, unknown>) {
   return {
     title: text(values.title, 200),
     description: text(values.description, 20000),
-    listing_type: text(values.listingType, 20),
-    property_kind: text(values.propertyKind, 30),
-    property_type: text(values.propertyType, 30),
+    listing_type: oneOf(text(values.listingType, 20), LISTING_TYPES),
+    property_kind: oneOf(text(values.propertyKind, 30), PROPERTY_KINDS),
+    property_type: oneOf(text(values.propertyType, 30), PROPERTY_TYPES),
     region_id: text(values.regionId, 40),
     division_id: optionalText(values.divisionId, 40),
     subdivision_id: optionalText(values.subdivisionId, 40),
@@ -45,7 +69,7 @@ function columns(values: Record<string, unknown>) {
     highlights: list(values.highlights),
     amenities: list(values.amenities),
     price_minor: onRequest ? null : int(values.price),
-    price_period: text(values.pricePeriod, 20) || "total",
+    price_period: oneOf(text(values.pricePeriod, 20) || "total", PRICE_PERIODS),
     price_on_request: onRequest,
     land_area_sqm: int(values.landAreaSqm),
     building_area_sqm: int(values.buildingAreaSqm),
@@ -53,6 +77,26 @@ function columns(values: Record<string, unknown>) {
     bathrooms: int(values.bathrooms),
     year_built: int(values.yearBuilt),
   };
+}
+
+/** A create or update needs every enum column to have been a real member. */
+type ValidColumns = ReturnType<typeof columns> & {
+  listing_type: ListingType;
+  property_kind: PropertyKind;
+  property_type: PropertyType;
+  price_period: PricePeriod;
+};
+
+function validColumns(payload: ReturnType<typeof columns>): payload is ValidColumns {
+  return Boolean(
+    payload.title &&
+      payload.description &&
+      payload.region_id &&
+      payload.listing_type &&
+      payload.property_kind &&
+      payload.property_type &&
+      payload.price_period,
+  );
 }
 
 async function uniqueSlug(admin: ReturnType<typeof serviceClient>, title: string): Promise<string> {
@@ -102,14 +146,14 @@ async function privateDetails(
   if (!hasAny) return;
   const { error } = await admin.rpc("set_listing_private_details", {
     p_listing_id: listingId,
-    p_longitude: hasCoordinates ? Number(longitude) : null,
-    p_latitude: hasCoordinates ? Number(latitude) : null,
-    p_exact_address: optionalText(values.exactAddress, 300),
-    p_owner_name: optionalText(values.ownerName, 200),
-    p_owner_phone: optionalText(values.ownerPhone, 40),
-    p_owner_email: optionalText(values.ownerEmail, 254),
-    p_owner_notes: null,
-    p_internal_notes: optionalText(values.internalNotes, 4000),
+    p_longitude: hasCoordinates ? Number(longitude) : undefined,
+    p_latitude: hasCoordinates ? Number(latitude) : undefined,
+    p_exact_address: optionalText(values.exactAddress, 300) ?? undefined,
+    p_owner_name: optionalText(values.ownerName, 200) ?? undefined,
+    p_owner_phone: optionalText(values.ownerPhone, 40) ?? undefined,
+    p_owner_email: optionalText(values.ownerEmail, 254) ?? undefined,
+    p_owner_notes: undefined,
+    p_internal_notes: optionalText(values.internalNotes, 4000) ?? undefined,
   });
   if (error) throw error;
 }
@@ -132,7 +176,7 @@ Deno.serve(async (request) => {
 
     if (action === "create") {
       const payload = columns(values);
-      if (!payload.title || !payload.description || !payload.region_id) return fail("invalid_listing");
+      if (!validColumns(payload)) return fail("invalid_listing");
       if (!payload.price_on_request && payload.price_minor === null) return fail("invalid_listing");
       const slug = await uniqueSlug(admin, payload.title);
       const { data, error } = await admin
@@ -149,6 +193,13 @@ Deno.serve(async (request) => {
         .single();
       if (error || !data) throw error ?? new Error("create_failed");
       await privateDetails(admin, data.id, values);
+      await recordAudit(admin, {
+        actorId: caller.id,
+        action: "listing_created",
+        entityType: "property_listing",
+        entityId: data.id,
+        metadata: { source: "mobile" },
+      });
       return json({ listingId: data.id });
     }
 
@@ -160,7 +211,7 @@ Deno.serve(async (request) => {
 
     if (action === "update") {
       const payload = columns(values);
-      if (!payload.title || !payload.description || !payload.region_id) return fail("invalid_listing");
+      if (!validColumns(payload)) return fail("invalid_listing");
       if (!payload.price_on_request && payload.price_minor === null) return fail("invalid_listing");
       const { data: updated, error } = await admin
         .from("property_listings")
@@ -171,14 +222,19 @@ Deno.serve(async (request) => {
       if (error) throw error;
       if (!updated) return fail("not_found", 404);
       await privateDetails(admin, listingId, values);
+      await recordAudit(admin, {
+        actorId: caller.id,
+        action: "listing_updated",
+        entityType: "property_listing",
+        entityId: listingId,
+        metadata: { source: "mobile" },
+      });
       return json({ listingId });
     }
 
     if (action === "set_status") {
-      const status = text(body.status, 30);
-      if (!["draft", "pending_review", "published", "under_offer", "sold", "rented", "archived"].includes(status)) {
-        return fail("invalid_status");
-      }
+      const status = oneOf(text(body.status, 30), LISTING_STATUSES);
+      if (!status) return fail("invalid_status");
       if (status === "pending_review" || status === "published") {
         const { count, error: mediaError } = await admin
           .from("listing_media")
@@ -195,6 +251,13 @@ Deno.serve(async (request) => {
         .maybeSingle();
       if (error) throw error;
       if (!updated) return fail("not_found", 404);
+      await recordAudit(admin, {
+        actorId: caller.id,
+        action: "listing_status_changed",
+        entityType: "property_listing",
+        entityId: listingId,
+        metadata: { to: status, source: "mobile" },
+      });
       return json({ listingId });
     }
 

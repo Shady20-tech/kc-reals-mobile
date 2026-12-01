@@ -14,6 +14,7 @@ import type {
   Subdivision,
 } from "@/lib/types";
 import type { ListingFormValues } from "@/lib/validation";
+import { installId } from "@/lib/install-id";
 
 export type ListingFilters = {
   query?: string;
@@ -271,7 +272,12 @@ export async function loadListing(id: string): Promise<ListingDetailModel | null
 
 export async function recordListingView(id: string): Promise<void> {
   try {
-    await supabase.rpc("record_listing_view", { p_listing_id: id });
+    // The digest is what makes the RPC de-duplicate; without it every mount
+    // counted as a new view.
+    await supabase.rpc("record_listing_view", {
+      p_listing_id: id,
+      p_visitor_digest: await installId(),
+    });
   } catch {
     // A view counter is not worth blocking the page for.
   }

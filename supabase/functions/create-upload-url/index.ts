@@ -4,7 +4,9 @@ import { callerFrom, isAdmin, serviceClient } from "../_shared/supabase.ts";
 const BUCKETS = {
   "property-media": { max: 10 * 1024 * 1024, types: ["image/jpeg", "image/png", "image/webp"] },
   "kyc-documents": { max: 10 * 1024 * 1024, types: ["image/jpeg", "image/png", "image/webp", "video/mp4", "video/quicktime", "application/pdf"] },
-  avatars: { max: 5 * 1024 * 1024, types: ["image/jpeg", "image/png", "image/webp"] },
+  // Matches the bucket's own `file_size_limit` (2 MiB). Advertising more made the
+  // client accept a file Storage then refused, with nothing the user could act on.
+  avatars: { max: 2 * 1024 * 1024, types: ["image/jpeg", "image/png", "image/webp"] },
 } as const;
 
 type Bucket = keyof typeof BUCKETS;
@@ -26,7 +28,7 @@ Deno.serve(async (request) => {
 
     const config = BUCKETS[bucket];
     if (!config) return fail("invalid_bucket");
-    if (!config.types.includes(contentType)) return fail("type_not_allowed");
+    if (!(config.types as readonly string[]).includes(contentType)) return fail("type_not_allowed");
     if (!/^[0-9a-f-]{36}$/i.test(entityId)) return fail("invalid_entity");
     const extension = rawExtension || (contentType === "application/pdf" ? "pdf" : contentType === "video/mp4" ? "mp4" : "jpg");
     if (extension.length > 5) return fail("invalid_extension");

@@ -1,5 +1,5 @@
 import { fail, json, preflight } from "../_shared/http.ts";
-import { callerFrom, isSuper, isTeam, publicUrl, serviceClient } from "../_shared/supabase.ts";
+import { callerFrom, isSuper, isTeam, publicUrl, serviceClient, userClient } from "../_shared/supabase.ts";
 
 type ListingRow = {
   id: string;
@@ -49,9 +49,16 @@ Deno.serve(async (request) => {
     if (!caller) return fail("unauthenticated", 401);
     if (!isTeam(caller.role)) return fail("forbidden", 403);
 
+    // Scoped reads run as the caller, so RLS is the boundary rather than a role
+    // list repeated here: `is_inquiry_manager()` deliberately excludes
+    // real_estate_staff, and the submission and membership policies are
+    // administrator-only. The service client is kept for the two lookups that
+    // resolve an inquiry's listing, which the caller has already been allowed to
+    // read.
     const admin = serviceClient();
+    const scoped = userClient(request.headers.get("Authorization") ?? "");
     const [submissionResult, kycResult, membershipResult, inquiryResult] = await Promise.all([
-      admin
+      scoped
         .from("listing_submissions")
         .select(`
           id, listing_id, status, submitter_name, submitter_email, submitter_phone,
@@ -66,19 +73,19 @@ Deno.serve(async (request) => {
         .order("created_at", { ascending: false })
         .limit(100),
       isSuper(caller.role)
-        ? admin
+        ? scoped
             .from("real_estate_kyc_applications")
             .select("*, real_estate_kyc_documents (*)")
             .order("created_at", { ascending: false })
             .limit(100)
         : Promise.resolve({ data: [], error: null }),
-      admin
+      scoped
         .from("real_estate_memberships")
         .select("*")
         .eq("status", "approved")
         .order("created_at", { ascending: false })
         .limit(200),
-      admin.from("inquiries").select("*").order("created_at", { ascending: false }).limit(100),
+      scoped.from("inquiries").select("*").order("created_at", { ascending: false }).limit(100),
     ]);
 
     if (submissionResult.error) throw submissionResult.error;
@@ -86,12 +93,9 @@ Deno.serve(async (request) => {
     if (membershipResult.error) throw membershipResult.error;
     if (inquiryResult.error) throw inquiryResult.error;
 
-    const kycRows = (kycResult.data ?? []) as (Record<string, unknown> & {
-      user_id: string;
-      real_estate_kyc_documents: Record<string, unknown>[] | null;
-    })[];
-    const membershipRows = (membershipResult.data ?? []) as (Record<string, unknown> & { user_id: string })[];
-    const inquiryRows = (inquiryResult.data ?? []) as (Record<string, unknown> & { id: string })[];
+    const kycRows = kycResult.data ?? [];
+    const membershipRows = membershipResult.data ?? [];
+    const inquiryRows = inquiryResult.data ?? [];
 
     const profileIds = [
       ...new Set([
@@ -100,7 +104,7 @@ Deno.serve(async (request) => {
       ]),
     ];
     const { data: profiles } = profileIds.length
-      ? await admin.from("profiles").select("id, full_name, email").in("id", profileIds)
+      ? await scoped.from("profiles").select("id, full_name, email").in("id", profileIds)
       : { data: [] as { id: string; full_name: string | null; email: string | null }[] };
     const profileById = new Map((profiles ?? []).map((profile) => [profile.id, profile]));
 

@@ -1,6 +1,7 @@
 import { escapeHtml, sendEmail } from "../_shared/email.ts";
 import { fail, isEmail, json, optionalText, preflight, text } from "../_shared/http.ts";
 import { generateReference, serviceClient } from "../_shared/supabase.ts";
+import type { Database } from "../../../src/lib/database.types.ts";
 
 Deno.serve(async (request) => {
   const options = preflight(request);
@@ -32,11 +33,22 @@ Deno.serve(async (request) => {
     const admin = serviceClient();
     const { data: listing, error: listingError } = await admin
       .from("property_listings")
-      .select("id, reference, title, status, region_id, department_id, owner_id, managed_by, agent_id")
+      .select("id, reference, title, status, region_id, owner_id, managed_by, agent_id")
       .eq("id", listingId)
       .maybeSingle();
     if (listingError) throw listingError;
-    if (!listing || listing.status !== "published") return fail("listing_unavailable", 404);
+    if (!listing || !["published", "under_offer"].includes(listing.status)) {
+      return fail("listing_unavailable", 404);
+    }
+
+    // `property_listings` has no department column: every listing belongs to Real
+    // Estate. The inquiry still records the department so the CRM routes it.
+    const { data: department } = await admin
+      .from("departments")
+      .select("id")
+      .eq("slug", "real-estate")
+      .maybeSingle();
+    const departmentId = department?.id ?? null;
 
     const { count } = await admin
       .from("inquiries")
@@ -60,12 +72,12 @@ Deno.serve(async (request) => {
         message,
         subject: `${viewing ? "Viewing request" : "Property enquiry"} — ${listing.title}`.slice(0, 200),
         locale: "en",
-        department_id: listing.department_id ?? null,
+        department_id: departmentId,
         region_id: listing.region_id ?? null,
         consent_given: true,
         consent_at: new Date().toISOString(),
         last_activity_at: new Date().toISOString(),
-        acquisition_purpose: purpose || null,
+        acquisition_purpose: (purpose || null) as Database["public"]["Enums"]["acquisition_purpose"] | null,
       })
       .select("id, reference")
       .single();

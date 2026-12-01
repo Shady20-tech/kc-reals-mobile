@@ -1,19 +1,23 @@
 import { createClient, type SupabaseClient, type User } from "https://esm.sh/@supabase/supabase-js@2.119.2";
 
+import type { Database } from "../../../src/lib/database.types.ts";
+
 const url = Deno.env.get("SUPABASE_URL") ?? "";
 const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
 const anonKey = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
 
-export function serviceClient(): SupabaseClient {
+// Typed against the generated schema so a query naming a column that does not
+// exist fails `deno check` instead of returning 42703 at request time.
+export function serviceClient(): SupabaseClient<Database> {
   if (!url || !serviceKey) throw new Error("Supabase service credentials are not configured.");
-  return createClient(url, serviceKey, {
+  return createClient<Database>(url, serviceKey, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
 }
 
-export function userClient(authorization: string): SupabaseClient {
+export function userClient(authorization: string): SupabaseClient<Database> {
   if (!url || !anonKey) throw new Error("Supabase public credentials are not configured.");
-  return createClient(url, anonKey, {
+  return createClient<Database>(url, anonKey, {
     global: { headers: { Authorization: authorization } },
     auth: { persistSession: false, autoRefreshToken: false },
   });

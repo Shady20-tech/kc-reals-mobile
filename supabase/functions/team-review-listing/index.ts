@@ -1,5 +1,9 @@
 import { fail, json, optionalText, preflight, text } from "../_shared/http.ts";
 import { callerFrom, isAdmin, serviceClient } from "../_shared/supabase.ts";
+import type { Database } from "../../../src/lib/database.types.ts";
+
+type SubmissionStatus = Database["public"]["Enums"]["submission_status"];
+const DECISIONS = ["approved", "rejected", "changes_requested"] as const;
 
 Deno.serve(async (request) => {
   const options = preflight(request);
@@ -18,10 +22,11 @@ Deno.serve(async (request) => {
     const publish = body.publish === true;
 
     if (!/^[0-9a-f-]{36}$/i.test(submissionId)) return fail("invalid_submission");
-    if (!["approved", "rejected", "changes_requested"].includes(decision)) {
+    if (!(DECISIONS as readonly string[]).includes(decision)) {
       return fail("invalid_decision");
     }
-    if ((decision === "rejected" || decision === "changes_requested") && (!notes || notes.length < 3)) {
+    const decided = decision as SubmissionStatus;
+    if ((decided === "rejected" || decided === "changes_requested") && (!notes || notes.length < 3)) {
       return fail("reason_required");
     }
 
@@ -38,7 +43,7 @@ Deno.serve(async (request) => {
     const { error: updateError } = await admin
       .from("listing_submissions")
       .update({
-        status: decision,
+        status: decided,
         reviewed_by: caller.id,
         reviewed_at: new Date().toISOString(),
         review_notes: notes,
@@ -46,7 +51,7 @@ Deno.serve(async (request) => {
       .eq("id", submissionId);
     if (updateError) throw updateError;
 
-    if (decision === "approved" && publish) {
+    if (decided === "approved" && publish) {
       const { error: publishError } = await admin
         .from("property_listings")
         .update({ status: "published" })
@@ -55,7 +60,7 @@ Deno.serve(async (request) => {
       if (publishError) throw publishError;
     }
 
-    if (decision === "rejected" || decision === "changes_requested") {
+    if (decided === "rejected" || decided === "changes_requested") {
       const { error: draftError } = await admin
         .from("property_listings")
         .update({ status: "draft" })

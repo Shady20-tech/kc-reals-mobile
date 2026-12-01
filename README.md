@@ -130,6 +130,12 @@ columns the mobile UI needs:
 Both have length checks and comments. They are additive, so the website is unaffected.
 No function is created, so the website's function-EXECUTE allow-list is unchanged.
 
+The website repository is the canonical migration source for this database. When a change
+has to apply to both clients, add it there, dated after every existing file in both
+repositories, and keep the policy or trigger the single boundary — `kctechc-website`
+carries `2026120100000{1,2,3}` for exactly that reason (restored administrator listing
+policies, KYC evidence before approval, and an audit row for every review decision).
+
 ### Buckets
 
 The functions write to buckets the website already declares:
@@ -167,9 +173,17 @@ error. Do not create a second set of buckets for the app.
 npm run typecheck
 npm run lint
 npm run format:check
+npm run check:functions
 npx expo export --platform android
 npx expo export --platform ios
 ```
+
+`tsconfig.json` excludes `supabase/functions` and ESLint ignores it, so `typecheck` and
+`lint` say nothing about the Edge Functions. `check:functions` is their gate: it runs
+`deno check` against the generated `Database` type, so a query naming a column the schema
+does not have fails here instead of returning 42703 at request time. That is how
+`submit-inquiry` came to select a `property_listings.department_id` that has never
+existed, and it is why `_shared/supabase.ts` types both clients with `Database`.
 
 The two exports exercise Metro and catch a missing native module or an import that only
 fails at bundle time. They do not replace testing on a device.
